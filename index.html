@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#13477a">
+<title>NC Learner Permit Practice</title>
+<style>
+  :root{
+    --blue:#13477a; --blue-d:#0e3560; --accent:#1a73c7;
+    --ok:#1f7a3d; --ok-bg:#e4f4e9; --no:#b32438; --no-bg:#fbe6e9;
+    --ink:#1b2430; --muted:#5a6b7b; --line:#dbe3ec; --bg:#f3f6fa; --card:#ffffff;
+    --radius:16px; --shadow:0 2px 10px rgba(20,50,90,.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.55;
+    -webkit-font-smoothing:antialiased; font-size:17px;
+  }
+  #app{max-width:720px; margin:0 auto; padding:18px 16px 60px;}
+  h1,h2,h3{line-height:1.25;}
+
+  /* header/hero */
+  .hero{background:linear-gradient(135deg,var(--blue),var(--accent)); color:#fff;
+    border-radius:var(--radius); padding:26px 22px; text-align:center; box-shadow:var(--shadow); margin-bottom:16px;}
+  .hero h1{margin:0 0 8px; font-size:1.7rem; letter-spacing:.2px;}
+  .hero .sub{margin:0; opacity:.95; font-size:1.02rem;}
+
+  .center{text-align:center;}
+  .muted{color:var(--muted);}
+  .foot{color:var(--muted); font-size:.85rem; text-align:center; margin-top:28px;}
+
+  /* home cards */
+  .cards{display:flex; flex-direction:column; gap:14px; margin-top:12px;}
+  .card{display:flex; flex-direction:column; align-items:flex-start; text-align:left;
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px 20px; cursor:pointer; box-shadow:var(--shadow); transition:transform .08s, box-shadow .15s; width:100%;}
+  .card:hover{transform:translateY(-2px); box-shadow:0 6px 18px rgba(20,50,90,.14);}
+  .card:active{transform:translateY(0);}
+  .card.big{border-left:6px solid var(--accent);}
+  .card-icon{font-size:1.9rem; margin-bottom:6px;}
+  .card-title{font-size:1.2rem; font-weight:700;}
+  .card-desc{color:var(--muted); font-size:.95rem; margin-top:3px;}
+
+  /* top bar + back */
+  .topbar{margin-bottom:12px;}
+  .back{background:none; border:none; color:var(--accent); font-size:1rem; font-weight:600; cursor:pointer; padding:6px 0;}
+  .screen-title{margin:4px 0 14px; font-size:1.4rem;}
+
+  /* topic grid */
+  .topic-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:12px;}
+  .topic{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 14px;
+    text-align:left; cursor:pointer; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:3px; transition:transform .08s;}
+  .topic:hover{transform:translateY(-2px);}
+  .topic-icon{font-size:1.6rem;}
+  .topic-name{font-weight:700; font-size:1.02rem;}
+  .topic-count{color:var(--muted); font-size:.85rem;}
+  .done-tick{color:var(--ok); font-weight:800;}
+
+  /* progress */
+  .progress{height:8px; background:var(--line); border-radius:99px; overflow:hidden; margin-bottom:12px;}
+  .progress-bar{height:100%; background:linear-gradient(90deg,var(--accent),var(--ok)); transition:width .3s;}
+  .qmeta{color:var(--muted); font-size:.9rem; margin:0 0 10px;}
+
+  /* question */
+  .qtext{font-size:1.25rem; margin:4px 0 16px;}
+  .options{display:flex; flex-direction:column; gap:10px;}
+  .opt{display:flex; align-items:center; gap:12px; background:var(--card); border:2px solid var(--line);
+    border-radius:12px; padding:14px 16px; font-size:1.05rem; text-align:left; cursor:pointer; width:100%;
+    color:var(--ink); transition:border-color .12s, background .12s;}
+  .opt:hover{border-color:var(--accent);}
+  .opt .opt-letter{flex:0 0 28px; height:28px; border-radius:50%; background:var(--bg); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:.9rem; color:var(--muted);}
+  .opt.chosen{border-color:var(--accent); background:#eaf2fb;}
+  .opt.chosen .opt-letter{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .opt.locked{cursor:default;}
+  .opt.correct{border-color:var(--ok); background:var(--ok-bg);}
+  .opt.correct .opt-letter{background:var(--ok); color:#fff; border-color:var(--ok);}
+  .opt.wrong{border-color:var(--no); background:var(--no-bg);}
+  .opt.wrong .opt-letter{background:var(--no); color:#fff; border-color:var(--no);}
+
+  /* feedback */
+  .fb{border-radius:12px; padding:14px 16px; margin:16px 0 14px;}
+  .fb-ok{background:var(--ok-bg); border:1px solid #bfe4cc;}
+  .fb-no{background:var(--no-bg); border:1px solid #f0c2ca;}
+  .fb-head{font-weight:800; margin:0 0 4px;}
+  .fb-ok .fb-head{color:var(--ok);} .fb-no .fb-head{color:var(--no);}
+  .fb p{margin:0;}
+
+  /* buttons */
+  .btn-primary{display:block; width:100%; background:var(--accent); color:#fff; border:none;
+    border-radius:12px; padding:15px; font-size:1.08rem; font-weight:700; cursor:pointer; margin-top:8px;}
+  .btn-primary:hover{background:var(--blue);}
+  .btn-ghost{display:block; width:100%; background:none; color:var(--accent); border:none;
+    padding:12px; font-size:1rem; font-weight:600; cursor:pointer; margin-top:4px;}
+  .btn-ghost[disabled]{color:var(--muted); cursor:default;}
+  .wide{margin-top:18px;}
+
+  /* exam nav */
+  .exam-nav{display:flex; gap:12px; margin-top:18px;}
+  .exam-nav .btn-primary,.exam-nav .btn-ghost{margin-top:0;}
+  .exam-nav .btn-ghost{border:2px solid var(--line); border-radius:12px;}
+  .jump{display:flex; flex-wrap:wrap; gap:7px; margin-top:18px; justify-content:center;}
+  .dot{width:34px; height:34px; border-radius:8px; border:1px solid var(--line); background:var(--card);
+    font-size:.85rem; cursor:pointer; color:var(--muted);}
+  .dot.filled{background:#eaf2fb; color:var(--accent); border-color:var(--accent);}
+  .dot.cur{outline:2px solid var(--accent); font-weight:800;}
+
+  .rules{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 16px 16px 34px; box-shadow:var(--shadow);}
+  .rules li{margin:6px 0;}
+  .exam-intro,.done-screen,.result,.exam-intro{text-align:center;}
+  .done-emoji{font-size:3rem; margin:10px 0;}
+  .done-screen .btn-primary,.done-screen .btn-ghost,.result .btn-primary,.result .btn-ghost,.exam-intro .btn-primary{max-width:340px; margin-left:auto; margin-right:auto;}
+
+  /* results */
+  .result{padding:22px; border-radius:var(--radius); box-shadow:var(--shadow); background:var(--card); border:1px solid var(--line);}
+  .result-ok{border-top:6px solid var(--ok);} .result-no{border-top:6px solid var(--accent);}
+  .result h2{font-size:2.4rem; margin:4px 0;}
+  .result-msg{color:var(--muted); max-width:460px; margin:0 auto 14px;}
+  .ok-pill{background:var(--ok-bg); color:var(--ok); padding:2px 8px; border-radius:99px; font-size:.8rem; font-weight:700;}
+  .no-pill{background:#fff2d6; color:#8a5a00; padding:2px 8px; border-radius:99px; font-size:.8rem; font-weight:700;}
+
+  .rev-title{margin:26px 0 10px;}
+  .rev{background:var(--card); border:1px solid var(--line); border-left:5px solid var(--line);
+    border-radius:10px; padding:12px 14px; margin-bottom:10px;}
+  .rev-ok{border-left-color:var(--ok);} .rev-no{border-left-color:var(--no);}
+  .rev-q{font-weight:700; margin:0 0 6px;}
+  .rev-line{margin:2px 0;}
+  .correct-line{color:var(--ok); font-weight:600;}
+  .rev-why{color:var(--muted); font-size:.92rem; margin:6px 0 0;}
+
+  /* signs */
+  .sign-box{display:flex; justify-content:center; margin:6px 0 16px;}
+  .sign-box svg{width:140px; height:140px;}
+  .sign-box.small svg{width:84px; height:84px;}
+  .sign-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px;}
+  .sign-cell{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 6px; text-align:center; box-shadow:var(--shadow);}
+  .sign-cell p{margin:4px 0 0; font-size:.85rem; font-weight:600;}
+  .sign-cell .sign-box{margin:0;}
+  .color-key{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin-top:18px; box-shadow:var(--shadow);}
+  .color-key h3{margin:0 0 8px;}
+  .color-key ul{margin:0; padding-left:18px;} .color-key li{margin:4px 0;}
+
+  @media (max-width:420px){
+    .topic-grid{grid-template-columns:repeat(2,1fr);}
+    .sign-grid{grid-template-columns:repeat(2,1fr);}
+    .hero h1{font-size:1.45rem;}
+    .qtext{font-size:1.15rem;}
+  }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+// MUTCD-standard road signs as inline SVG (public-domain designs).
+// Each entry is a function returning an SVG string sized to a 120x120 viewBox area.
+const SIGNS = {
+  stop: `<svg viewBox="0 0 120 120" role="img" aria-label="Stop sign">
+    <polygon points="38,8 82,8 112,38 112,82 82,112 38,112 8,82 8,38" fill="#c8102e" stroke="#fff" stroke-width="5"/>
+    <text x="60" y="72" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="30" fill="#fff">STOP</text></svg>`,
+
+  yield: `<svg viewBox="0 0 120 120" role="img" aria-label="Yield sign">
+    <polygon points="10,18 110,18 60,108" fill="#c8102e" stroke="#c8102e" stroke-width="2"/>
+    <polygon points="26,28 94,28 60,90" fill="#fff"/>
+    <text x="60" y="52" text-anchor="middle" font-family="Arial" font-weight="800" font-size="17" fill="#c8102e">YIELD</text></svg>`,
+
+  donotenter: `<svg viewBox="0 0 120 120" role="img" aria-label="Do Not Enter sign">
+    <circle cx="60" cy="60" r="52" fill="#c8102e" stroke="#fff" stroke-width="5"/>
+    <rect x="28" y="50" width="64" height="20" rx="3" fill="#fff"/></svg>`,
+
+  wrongway: `<svg viewBox="0 0 120 120" role="img" aria-label="Wrong Way sign">
+    <rect x="6" y="26" width="108" height="68" rx="4" fill="#c8102e"/>
+    <text x="60" y="58" text-anchor="middle" font-family="Arial" font-weight="800" font-size="20" fill="#fff">WRONG</text>
+    <text x="60" y="82" text-anchor="middle" font-family="Arial" font-weight="800" font-size="20" fill="#fff">WAY</text></svg>`,
+
+  speedlimit: `<svg viewBox="0 0 120 120" role="img" aria-label="Speed Limit sign">
+    <rect x="22" y="6" width="76" height="108" rx="4" fill="#fff" stroke="#000" stroke-width="4"/>
+    <text x="60" y="34" text-anchor="middle" font-family="Arial" font-weight="700" font-size="15" fill="#000">SPEED</text>
+    <text x="60" y="52" text-anchor="middle" font-family="Arial" font-weight="700" font-size="15" fill="#000">LIMIT</text>
+    <text x="60" y="98" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="42" fill="#000">55</text></svg>`,
+
+  nopassing: `<svg viewBox="0 0 120 120" role="img" aria-label="No passing pennant sign">
+    <polygon points="8,12 112,56 8,100" fill="#ffcc00" stroke="#000" stroke-width="4"/>
+    <text x="42" y="52" text-anchor="middle" font-family="Arial" font-weight="800" font-size="12" fill="#000">DO NOT</text>
+    <text x="42" y="68" text-anchor="middle" font-family="Arial" font-weight="800" font-size="12" fill="#000">PASS</text></svg>`,
+
+  railroad: `<svg viewBox="0 0 120 120" role="img" aria-label="Railroad crossing sign">
+    <circle cx="60" cy="60" r="52" fill="#ffcc00" stroke="#000" stroke-width="4"/>
+    <line x1="30" y1="30" x2="90" y2="90" stroke="#000" stroke-width="9"/>
+    <line x1="90" y1="30" x2="30" y2="90" stroke="#000" stroke-width="9"/>
+    <text x="30" y="68" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="26" fill="#000">R</text>
+    <text x="90" y="68" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="26" fill="#000">R</text></svg>`,
+
+  school: `<svg viewBox="0 0 120 120" role="img" aria-label="School zone sign">
+    <polygon points="60,8 108,46 90,110 30,110 12,46" fill="#c5e000" stroke="#000" stroke-width="4"/>
+    <g fill="#000">
+      <circle cx="50" cy="50" r="7"/><polygon points="39,92 50,56 61,92"/>
+      <line x1="50" y1="74" x2="40" y2="96" stroke="#000" stroke-width="5"/>
+      <line x1="50" y1="74" x2="60" y2="96" stroke="#000" stroke-width="5"/>
+      <circle cx="74" cy="54" r="6"/><polygon points="65,92 74,60 83,92"/></g></svg>`,
+
+  workzone: `<svg viewBox="0 0 120 120" role="img" aria-label="Road work zone sign">
+    <polygon points="60,8 112,60 60,112 8,60" fill="#ff671f" stroke="#000" stroke-width="4"/>
+    <text x="60" y="56" text-anchor="middle" font-family="Arial" font-weight="800" font-size="16" fill="#000">ROAD</text>
+    <text x="60" y="78" text-anchor="middle" font-family="Arial" font-weight="800" font-size="16" fill="#000">WORK</text></svg>`,
+
+  curve: `<svg viewBox="0 0 120 120" role="img" aria-label="Curve warning sign">
+    <polygon points="60,8 112,60 60,112 8,60" fill="#ffcc00" stroke="#000" stroke-width="4"/>
+    <path d="M48,96 L48,64 Q48,46 66,42 L74,40" fill="none" stroke="#000" stroke-width="9"/>
+    <polygon points="86,40 66,30 70,52" fill="#000"/></svg>`,
+
+  oneway: `<svg viewBox="0 0 120 120" role="img" aria-label="One Way sign">
+    <rect x="6" y="36" width="108" height="48" rx="3" fill="#000"/>
+    <line x1="24" y1="60" x2="78" y2="60" stroke="#fff" stroke-width="8"/>
+    <polygon points="16,60 34,49 34,71" fill="#fff"/>
+    <text x="90" y="56" text-anchor="middle" font-family="Arial" font-weight="800" font-size="11" fill="#fff">ONE</text>
+    <text x="90" y="72" text-anchor="middle" font-family="Arial" font-weight="800" font-size="11" fill="#fff">WAY</text></svg>`,
+};
+
+// NC Learner's Permit question bank.
+// Verified against the 2026 NC Driver Handbook, NCDMV, NCDOT, and NC G.S. Chapter 20.
+// a = index of the correct option. why = short, plain-language explanation.
+// topic groups questions for Learning Mode. sign = key into SIGNS for visual questions.
+
+const TOPICS = [
+  { id: "signs",    name: "Road Signs",            icon: "\u{1F6D1}" },
+  { id: "speed",    name: "Speed Limits",          icon: "\u{1F6E3}️" },
+  { id: "row",      name: "Right of Way & Signals",icon: "\u{1F6A6}" },
+  { id: "pass",     name: "Passing & Lanes",       icon: "\u{2194}️" },
+  { id: "turn",     name: "Turning & Signaling",   icon: "\u{21A9}️" },
+  { id: "follow",   name: "Safe Following",        icon: "\u{1F697}" },
+  { id: "bus",      name: "School Buses",          icon: "\u{1F68C}" },
+  { id: "rail",     name: "Railroad Crossings",    icon: "\u{1F686}" },
+  { id: "share",    name: "Sharing the Road",      icon: "\u{1F6B4}" },
+  { id: "weather",  name: "Weather & Night",       icon: "\u{1F327}️" },
+  { id: "alcohol",  name: "Alcohol & Drugs",       icon: "\u{1F6AB}" },
+  { id: "points",   name: "Points & Penalties",    icon: "\u{1F4CB}" },
+  { id: "vehicle",  name: "Car Problems",          icon: "\u{1F527}" },
+  { id: "emerg",    name: "Crashes & Emergencies", icon: "\u{1F6A8}" },
+  { id: "license",  name: "Permit & Test Rules",   icon: "\u{1F4C4}" },
+];
+
+const QUESTIONS = [
+  // ---------- VISUAL / SIGNS ----------
+  { topic:"signs", sign:"stop", q:"What does this sign mean?",
+    options:["Slow down and give way","Stop fully, then go when it is safe","Do not drive here","No passing"], a:1,
+    why:"A red eight-sided (octagon) sign always means STOP. Come to a full stop, then go when the way is clear." },
+  { topic:"signs", sign:"yield", q:"What does this sign mean?",
+    options:["Stop and stay stopped","Slow down and let others go first","You are going the wrong way","Merge left"], a:1,
+    why:"A downward red-and-white triangle means YIELD. Slow down and give the right of way to other traffic and people walking." },
+  { topic:"signs", sign:"donotenter", q:"What does this sign mean?",
+    options:["Do not drive in — this is not your way","No parking here","Railroad ahead","One way only"], a:0,
+    why:"A red circle with a white bar means DO NOT ENTER. You are facing traffic coming the other way. Do not drive past it." },
+  { topic:"signs", sign:"wrongway", q:"You see this sign. What does it tell you?",
+    options:["A detour is ahead","You are driving the wrong way — turn around safely","The road ends","No trucks"], a:1,
+    why:"WRONG WAY means you are headed against traffic. Stop safely and turn around." },
+  { topic:"signs", sign:"speedlimit", q:"What does this sign tell you?",
+    options:["Drive at least 55","The most you may drive here is 55 mph","Best speed for a curve","Trucks only"], a:1,
+    why:"A white rectangle sign is a rule you must obey. This one sets the highest legal speed at 55 mph." },
+  { topic:"signs", sign:"nopassing", q:"This sign is on the left side of the road. What does it mean?",
+    options:["You may pass here","Start of a no-passing zone — do not pass","Merge area","Rest stop"], a:1,
+    why:"This yellow pennant shape marks the start of a no-passing zone. Do not pass other cars here." },
+  { topic:"signs", sign:"railroad", q:"What does this round sign mean?",
+    options:["A train crossing is ahead","A crossroad is ahead","A hospital is ahead","A detour"], a:0,
+    why:"A round yellow sign with an X and two R's warns that a railroad (train) crossing is ahead. Slow down and be ready to stop." },
+  { topic:"signs", sign:"school", q:"What does this five-sided sign mean?",
+    options:["A park with rules","School zone / children crossing — slow down","Walking street","Hospital zone"], a:1,
+    why:"A five-sided sign means a school zone or school crossing. Watch for children and drive slowly." },
+  { topic:"signs", sign:"workzone", q:"What does this orange sign mean?",
+    options:["School zone","Road work ahead","Rest area","End of road"], a:1,
+    why:"Orange signs always mean a work zone. Slow down and watch for workers and equipment." },
+  { topic:"signs", sign:"curve", q:"What does this yellow sign mean?",
+    options:["A long winding road","The road curves right ahead — slow down","Make a U-turn","Merge right"], a:1,
+    why:"Yellow diamond signs warn you about the road ahead. This one shows a curve to the right. Slow down before the curve." },
+  { topic:"signs", sign:"oneway", q:"What does this sign mean?",
+    options:["Two-way traffic","One-way street — go only the way the arrow points","Do not enter","Keep right"], a:1,
+    why:"ONE WAY means all traffic goes in one direction only — the way the arrow points." },
+  { topic:"signs", q:"What does a GREEN road sign usually show?",
+    options:["A warning","Directions, places, and distances","Gas and food services","A speed rule"], a:1,
+    why:"Green signs guide you. They show directions, exits, place names, and how far away things are." },
+  { topic:"signs", q:"What does a BLUE road sign usually show?",
+    options:["A warning","Services like gas, food, lodging, or hospital","A speed limit","Road work"], a:1,
+    why:"Blue signs point you to driver services — gas stations, food, rest, and hospitals." },
+  { topic:"signs", q:"What does a BROWN road sign usually show?",
+    options:["A work zone","Parks, history, and places to visit","A hospital","A no-passing zone"], a:1,
+    why:"Brown signs mark parks, recreation, and places of interest." },
+  { topic:"signs", q:"A flashing RED traffic light means:",
+    options:["Go faster","Stop, then go when it is safe (like a stop sign)","Only slow down","The light is broken — ignore it"], a:1,
+    why:"A flashing red light works just like a stop sign. Stop fully, then go when the way is clear." },
+  { topic:"signs", q:"A flashing YELLOW traffic light means:",
+    options:["Stop and stay","Slow down and drive with care","Green is coming","Back up"], a:1,
+    why:"A flashing yellow light means be careful. Slow down and watch for other traffic, but you do not have to stop." },
+
+  // ---------- SPEED ----------
+  { topic:"speed", q:"If there is no sign, the speed limit inside a city or town is:",
+    options:["25 mph","30 mph","35 mph","45 mph"], a:2,
+    why:"When no sign is posted, the limit inside a city or town is 35 mph." },
+  { topic:"speed", q:"If there is no sign, the speed limit outside a city or town is:",
+    options:["45 mph","55 mph","65 mph","70 mph"], a:1,
+    why:"When no sign is posted, the limit outside city limits is 55 mph." },
+  { topic:"speed", q:"On some North Carolina highways, the posted speed limit can be as high as:",
+    options:["55 mph","60 mph","65 mph","70 mph"], a:3,
+    why:"Where it is safe and posted, NC highways can have a limit up to 70 mph. Always follow the posted sign." },
+  { topic:"speed", q:"Driving much slower than other traffic:",
+    options:["Is always safest","Can be dangerous and may be against the law","Is required for new drivers","Only matters on the highway"], a:1,
+    why:"Going too slowly surprises other drivers and can cause crashes. It can also be illegal to block the normal flow of traffic." },
+  { topic:"speed", q:"You should drive slower than the speed limit when:",
+    options:["The road is dry and clear","It is raining, foggy, or the road is busy","You are in a hurry","Never"], a:1,
+    why:"The speed limit is for good conditions. In rain, fog, snow, or heavy traffic, a safe speed is lower." },
+
+  // ---------- RIGHT OF WAY ----------
+  { topic:"row", q:"Two cars reach a four-way stop at the same time. Who goes first?",
+    options:["The car on the left","The car on the right","The bigger car","Whoever honks"], a:1,
+    why:"When two cars stop at the same time, the car on the right goes first." },
+  { topic:"row", q:"When you enter a roundabout (traffic circle), you must:",
+    options:["Speed up to get in","Give way to cars already in the circle","Stop inside the circle","Always go first"], a:1,
+    why:"Cars already in the circle have the right of way. Wait for a safe gap, then enter." },
+  { topic:"row", q:"At a corner with no traffic lights, who has the right of way?",
+    options:["The fastest car","A person walking in or entering the crosswalk","The last car to arrive","No one"], a:1,
+    why:"People walking have the right of way at crossings. Let them finish crossing safely." },
+  { topic:"row", q:"You are turning left at a green light. You must give way to:",
+    options:["Only big trucks","Cars coming toward you and people walking","No one if you signal","Cars behind you"], a:1,
+    why:"On a left turn you must wait for oncoming traffic and people in the crosswalk before you turn." },
+  { topic:"row", q:"A steady YELLOW light means:",
+    options:["Speed up to beat the red","The light will turn red — stop if you can do it safely","Go faster","Stop and stay stopped"], a:1,
+    why:"Yellow means the light is about to turn red. Stop if you can do so safely; do not speed up." },
+  { topic:"row", q:"A RED ARROW pointing left means:",
+    options:["Turn left after you stop","Do not turn that way until the arrow changes","Treat it like a green light","Yield and turn"], a:1,
+    why:"A red arrow means you may not turn in that direction yet. Wait until it turns green." },
+  { topic:"row", q:"When you come to a corner where buildings block your view, you should:",
+    options:["Drive through fast","Slow down, or stop, and look carefully before going","Honk and keep going","Close your eyes"], a:1,
+    why:"If you cannot see, slow down or stop so you can spot other cars and people before you move." },
+  { topic:"row", q:"A green light means:",
+    options:["Go, but still give way to people and cars already in the intersection","Go no matter what","Stop","Speed up"], a:0,
+    why:"Green means go — but only when the way is clear. Let people walking and cars already in the intersection finish first." },
+
+  // ---------- PASSING ----------
+  { topic:"pass", q:"Before you pass another car, you should:",
+    options:["Honk and pull out","Look ahead and be sure there is room to pass and come back safely","Pass on a curve","Drive very close first"], a:1,
+    why:"Only pass when you can see the road is clear far enough ahead to pass and return to your lane safely." },
+  { topic:"pass", q:"A solid yellow line on your side of the road means:",
+    options:["You may pass","Do not cross it to pass","It is a turning lane","You may pass at night"], a:1,
+    why:"A solid yellow line on your side means no passing. Do not cross it to go around another car." },
+  { topic:"pass", q:"You should NOT pass when you are near:",
+    options:["A straight, clear road","A hill, curve, corner, or railroad crossing","Light traffic","A passing lane"], a:1,
+    why:"Near hills, curves, intersections, and railroad crossings you cannot see far enough ahead. Do not pass there." },
+  { topic:"pass", q:"Another car is passing you. You should:",
+    options:["Speed up","Stay in your lane and keep the same speed or slow a little","Move to the center line","Brake hard"], a:1,
+    why:"Help the other driver finish passing safely. Hold your lane and do not speed up." },
+  { topic:"pass", q:"You missed your exit on the freeway. You should:",
+    options:["Back up to the exit","Stop and wait","Drive on to the next exit","Make a U-turn"], a:2,
+    why:"Never back up or turn around on a freeway. Keep going and use the next exit." },
+
+  // ---------- TURNING ----------
+  { topic:"turn", q:"At about 45 mph, how far before your turn should you turn on your signal?",
+    options:["50 feet","100 feet","200 feet","500 feet"], a:2,
+    why:"Give other drivers time to react. At higher speeds, signal about 200 feet before you turn." },
+  { topic:"turn", q:"You want to turn, but you are not in the right lane. You should:",
+    options:["Cut across lanes fast","Go on to the next corner and turn there","Stop and back up","Turn from the wrong lane anyway"], a:1,
+    why:"Do not cut across lanes. Continue to the next place where you can turn safely from the correct lane." },
+  { topic:"turn", q:"A “shoulder check” means:",
+    options:["Checking your seatbelt","A quick look over your shoulder before you change lanes or turn","Looking only in the mirror","Checking the passenger"], a:1,
+    why:"Mirrors have blind spots. A quick glance over your shoulder makes sure no car is beside you before you move over." },
+  { topic:"turn", q:"To get ready for a right turn, you should:",
+    options:["Swing wide to the left first","Signal and move close to the right edge of the road","Stay in the center lane","Speed up"], a:1,
+    why:"Move near the right edge before a right turn so no one tries to pass you on the right." },
+
+  // ---------- FOLLOWING ----------
+  { topic:"follow", q:"To keep a safe gap behind the car in front, use the:",
+    options:["One-car-length rule","Two-second rule","Horn","No rule needed"], a:1,
+    why:"Pick a fixed point. When the car ahead passes it, you should reach it no sooner than two seconds later. Leave more time in bad weather." },
+  { topic:"follow", q:"A good driver checks the mirrors about every:",
+    options:["Minute","8 to 10 seconds","30 seconds","Only when turning"], a:1,
+    why:"Checking mirrors often (every 8–10 seconds) keeps you aware of cars around you." },
+  { topic:"follow", q:"The most common type of crash on the road is:",
+    options:["Head-on","Rear-end (hitting the car in front)","Rollover","Sideswipe"], a:1,
+    why:"Rear-end crashes are the most common. Keeping a safe gap is the best way to avoid them." },
+  { topic:"follow", q:"The best way to avoid being hit from behind is to:",
+    options:["Brake suddenly","Check mirrors and slow down smoothly and early","Drive faster","Follow the car ahead closely"], a:1,
+    why:"Slow down early and smoothly, and watch your mirrors, so the driver behind has time to react." },
+  { topic:"follow", q:"When should you set your mirrors?",
+    options:["While driving","Before you start driving, every time you get in","Only at night","Never"], a:1,
+    why:"Adjust mirrors before you move, so you never take your eyes off the road to fix them." },
+  { topic:"follow", q:"You feel sleepy on a long drive. You should:",
+    options:["Open the window and keep going","Stop and rest","Drink coffee and keep going","Drive faster to finish"], a:1,
+    why:"The only real fix for sleepiness is rest. Stop in a safe place. On long trips, take a break about every two hours." },
+
+  // ---------- SCHOOL BUS ----------
+  { topic:"bus", q:"On a two-lane road, a school bus stops with red lights flashing and the stop arm out. Who must stop?",
+    options:["Only cars behind the bus","All cars from both directions","Only oncoming cars","No one"], a:1,
+    why:"On a two-lane road, every car from both directions must stop for a school bus loading or unloading children." },
+  { topic:"bus", q:"On a divided highway with a center median (or a center turn lane), when a bus stops:",
+    options:["All cars both ways stop","Only cars behind the bus (same direction) stop","No one stops","Only oncoming cars stop"], a:1,
+    why:"When there is a real median or center turn lane, only traffic going the same way as the bus must stop." },
+  { topic:"bus", q:"You may drive on past a stopped school bus only after:",
+    options:["You honk","The red lights stop, the stop arm folds in, and the bus starts to move","Three seconds pass","The children reach the sidewalk"], a:1,
+    why:"Wait until the bus turns off its red lights, pulls in the stop arm, and begins to move before you go." },
+  { topic:"bus", q:"A school bus coming to a railroad crossing must:",
+    options:["Speed up","Stop at the crossing","Never stop","Stop only if a train is near"], a:1,
+    why:"School buses stop at all railroad crossings to check for trains before going across." },
+
+  // ---------- RAILROAD ----------
+  { topic:"rail", q:"As you come up to a railroad crossing, you should:",
+    options:["Speed up to cross fast","Slow down, look both ways, listen, and be ready to stop","Stop only if the gate is down","Cross without slowing"], a:1,
+    why:"Trains cannot stop quickly. Always slow down, look, and listen before you cross." },
+  { topic:"rail", q:"A train is coming toward the crossing. You should:",
+    options:["Try to beat it across","Stop and wait until the train passes and the way is clear","Drive around the gate","Honk"], a:1,
+    why:"Never try to beat a train. Stop and wait until it fully passes and any gates go up." },
+
+  // ---------- SHARING THE ROAD ----------
+  { topic:"share", q:"A person using a white cane or a guide dog is crossing. You must:",
+    options:["Make them wait","Always give them the right of way","Only wait at crosswalks","Do nothing special"], a:1,
+    why:"A white cane or guide dog means the person may not see well. Always stop and give them the right of way." },
+  { topic:"share", q:"A bicycle rider on the road:",
+    options:["Has no right to be there","Has the same rights and duties as a driver — give them room","Must ride on the sidewalk","Can be ignored"], a:1,
+    why:"Bicycles are vehicles too. Share the road and pass them with plenty of space." },
+  { topic:"share", q:"A good way to know if a truck driver can see you is:",
+    options:["If you see the trailer, you are fine","If you cannot see the driver in the truck's mirrors, they cannot see you","Trucks see everything","Flash your lights"], a:1,
+    why:"Big trucks have large blind spots. If the driver's face is not visible in their mirror, they cannot see you — move out of that spot." },
+  { topic:"share", q:"You are behind slow farm equipment on a two-lane road. You should:",
+    options:["Pass right away on a curve","Be patient and wait for a safe, legal place to pass","Follow very closely to hurry it","Honk the whole time"], a:1,
+    why:"Farm equipment moves slowly (often 15–25 mph). Wait calmly for a clear, legal spot to pass." },
+  { topic:"share", q:"Why take extra care on country roads?",
+    options:["The view is nice","Slow farm machines may be on the road and curves can be sharp","There is never traffic","Limits are higher"], a:1,
+    why:"Country roads can have slow tractors, sharp curves, and hills. Stay alert and keep your speed down." },
+
+  // ---------- WEATHER / NIGHT ----------
+  { topic:"weather", q:"In heavy rain, snow, or fog, you should use your:",
+    options:["High-beam lights","Low-beam lights","Parking lights only","Flashers while driving"], a:1,
+    why:"High beams bounce off rain, snow, and fog and make it harder to see. Use low beams." },
+  { topic:"weather", q:"The road is most slippery:",
+    options:["After it has rained for a long time","When rain first starts (oil and water mix)","On a dry day","Only in winter"], a:1,
+    why:"When rain first begins, it mixes with oil on the road and makes it very slippery. Slow down." },
+  { topic:"weather", q:"If your car starts to skid, you should:",
+    options:["Brake hard","Ease off the gas and steer where you want the front of the car to go","Steer the other way","Press the gas"], a:1,
+    why:"Hard braking makes a skid worse. Let off the gas and gently steer in the direction you want to go." },
+  { topic:"weather", q:"You may use high-beam lights when:",
+    options:["Following a car closely","On an open road at night with no cars coming or close ahead","In fog","In city traffic"], a:1,
+    why:"High beams help on dark open roads. Dim them for oncoming cars and when close behind another car." },
+  { topic:"weather", q:"A car coming toward you keeps its bright lights on. You should:",
+    options:["Turn on your high beams too","Look toward the right edge of your lane until the car passes","Speed up","Close your eyes"], a:1,
+    why:"Do not stare at the bright lights. Look to the right edge of the road to stay on course until the car passes." },
+  { topic:"weather", q:"After driving through deep water, the best way to dry your brakes is to:",
+    options:["Drive faster","Drive slowly and press the brakes gently","Pump the gas","Stop and wait"], a:1,
+    why:"Gently pressing the brakes while driving slowly creates heat that dries them out." },
+  { topic:"weather", q:"Night driving is more dangerous mainly because:",
+    options:["Roads are smoother","It is harder to see, and bright lights can blind you","There is less traffic","Limits go up"], a:1,
+    why:"At night you can see less and may be blinded by lights. Slow down and keep more distance." },
+
+  // ---------- ALCOHOL ----------
+  { topic:"alcohol", q:"An adult driver's license is taken away right away if their blood alcohol level (BAC) is at least:",
+    options:["0.02%","0.05%","0.08%","0.10%"], a:2,
+    why:"For adults 21 and over, 0.08% BAC is the legal limit. At or above it, you can lose your license immediately." },
+  { topic:"alcohol", q:"For a driver under 21, the legal alcohol limit is:",
+    options:["0.08%","0.05%","0.02%","Zero — any amount is illegal"], a:3,
+    why:"North Carolina has zero tolerance for drivers under 21. Any amount of alcohol is against the law." },
+  { topic:"alcohol", q:"North Carolina's “implied consent” law means that by driving you agree to:",
+    options:["Pay all fines","Take a breath or blood test if an officer lawfully asks","Carry insurance","Take a yearly eye test"], a:1,
+    why:"By driving on NC roads, you have already agreed to take a chemical test if an officer has good reason to ask." },
+  { topic:"alcohol", q:"If you refuse to take the breath or blood test, your license can be taken away for:",
+    options:["30 days","6 months","1 year","2 years"], a:2,
+    why:"Refusing the test leads to a one-year license revocation, even if you are not found guilty of impaired driving." },
+  { topic:"alcohol", q:"A first conviction for Driving While Impaired (DWI) means your license is taken for:",
+    options:["30 days","6 months","1 year","5 years"], a:2,
+    why:"A first DWI conviction brings a one-year license revocation." },
+  { topic:"alcohol", q:"Before you drive after taking any medicine, you should:",
+    options:["Drive only at night","Find out how the medicine affects you","Take extra","Drink coffee"], a:1,
+    why:"Many medicines — even ones from the store — can make you sleepy or slow. Know the effect before you drive." },
+  { topic:"alcohol", q:"The safest choice if you have been drinking is to:",
+    options:["Drive slowly","Not drive — get a ride, taxi, or friend","Drink coffee first","Wait 10 minutes"], a:1,
+    why:"Nothing but time removes alcohol from your body. If you drink, do not drive — find another way home." },
+
+  // ---------- POINTS ----------
+  { topic:"points", q:"Which ticket adds the most license points (5)?",
+    options:["Speeding 10 over","Passing a stopped school bus loading children","Running a stop sign","An illegal U-turn"], a:1,
+    why:"Passing a stopped school bus is one of the most serious violations and adds the most points (5)." },
+  { topic:"points", q:"Getting 12 or more points in 3 years can lead to:",
+    options:["A free class","Your license being suspended","Nothing","A cheaper insurance rate"], a:1,
+    why:"Too many points (12 in three years) can get your license suspended." },
+  { topic:"points", q:"When you reach 7 points, you may:",
+    options:["Lose your license at once","Take a driver improvement class to remove 3 points","Ignore them","Have your points doubled"], a:1,
+    why:"At 7 points you can choose to take a driver improvement clinic, which removes 3 points." },
+  { topic:"points", q:"Throwing trash from your car (littering):",
+    options:["Has no penalty","Is against the law and brings a fine","Is only a warning","Is fine on country roads"], a:1,
+    why:"Littering from a vehicle is illegal in NC and carries a fine." },
+
+  // ---------- VEHICLE ----------
+  { topic:"vehicle", q:"A leak in the exhaust system is dangerous because:",
+    options:["It is loud","Poison gas (carbon monoxide) can get into the car","It wastes fuel","It is only illegal"], a:1,
+    why:"Carbon monoxide has no color or smell and can make you pass out or worse. Fix exhaust leaks right away." },
+  { topic:"vehicle", q:"Keeping your tires filled with the right amount of air helps with:",
+    options:["Looks","Safe driving and saving fuel","Radio signal","Nothing"], a:1,
+    why:"Correct tire pressure gives better grip, control, and fuel economy." },
+  { topic:"vehicle", q:"Your car breaks down on the highway. You should:",
+    options:["Stay in the driving lane","Pull off the road, turn on your flashers, and raise the hood","Stand in the road","Keep driving on a flat tire"], a:1,
+    why:"Get off the road, turn on your hazard lights, and raise the hood so others know you need help." },
+  { topic:"vehicle", q:"If your brakes suddenly stop working, you should:",
+    options:["Turn off the engine","Shift to a lower gear and use the parking brake slowly while steering to safety","Jump out","Press the gas"], a:1,
+    why:"Downshift to slow the car, apply the parking brake gently, and steer to a safe spot off the road." },
+  { topic:"vehicle", q:"Your right wheels drift off the road onto the shoulder. You should:",
+    options:["Brake hard and jerk the wheel back","Ease off the gas, hold the wheel straight, slow down, then steer back gently","Speed up","Turn sharply left"], a:1,
+    why:"Do not jerk the wheel. Slow down smoothly, then ease back onto the road when it is safe." },
+  { topic:"vehicle", q:"Going down a long, steep hill, you should:",
+    options:["Coast in neutral","Shift to a lower gear to help control speed","Hold the brakes the whole way","Turn off the engine"], a:1,
+    why:"A lower gear lets the engine slow the car so your brakes do not overheat and fail." },
+
+  // ---------- EMERGENCIES ----------
+  { topic:"emerg", q:"You are in a crash. You should:",
+    options:["Drive away","Stop; call police/911 if anyone is hurt or there is major damage, and share information","Only call insurance","Leave if the other driver agrees"], a:1,
+    why:"The law says you must stop. Help anyone hurt, call for help when needed, and exchange names and information." },
+  { topic:"emerg", q:"An emergency vehicle comes up behind you with lights and siren. You should:",
+    options:["Speed up","Pull to the right edge and stop until it passes","Stop right where you are","Follow close behind it"], a:1,
+    why:"Pull over to the right and stop so the ambulance, fire truck, or police car can pass." },
+  { topic:"emerg", q:"North Carolina's “Move Over” law says that when you pass a stopped emergency or utility vehicle with its lights on, you should:",
+    options:["Drive past fast","Move over a lane if you safely can, or slow down","Stop in the road","Honk"], a:1,
+    why:"Move Over means give stopped emergency and road workers space — change lanes if you can, or slow down a lot." },
+
+  // ---------- LICENSE / TEST ----------
+  { topic:"license", q:"How many questions are on the NC knowledge (written) test?",
+    options:["15","20","25","30"], a:2,
+    why:"The written test has 25 multiple-choice questions." },
+  { topic:"license", q:"How many must you get right to pass the written test?",
+    options:["16 of 25","18 of 25","20 of 25","All 25"], a:2,
+    why:"You need at least 20 correct out of 25 — that is 80%. You can miss up to 5." },
+  { topic:"license", q:"What is the youngest age to get a Level 1 Limited Learner Permit?",
+    options:["14","15","16","18"], a:1,
+    why:"You can get a Level 1 permit at age 15, after driver education." },
+  { topic:"license", q:"While driving on a Level 1 permit, you must:",
+    options:["Drive only on small roads","Have an adult (licensed 5+ years) in the front seat next to you","Drive only with other teens","Have no passengers"], a:1,
+    why:"On a Level 1 permit, a supervising driver who has been licensed at least 5 years must sit beside you." },
+  { topic:"license", q:"For the first six months on a Level 1 permit, you may drive only between:",
+    options:["6 a.m. and 6 p.m.","5 a.m. and 9 p.m.","Sunrise and sunset","Any time"], a:1,
+    why:"For the first six months you may drive only between 5 a.m. and 9 p.m., with your supervising driver." },
+  { topic:"license", q:"How often must a car pass a safety inspection in NC?",
+    options:["Every 6 months","Once a year","Every 2 years","Only when sold"], a:1,
+    why:"Cars must pass a safety inspection once a year." },
+  { topic:"license", q:"To get back a license that was taken away, you must:",
+    options:["Just wait","Go to a license office, pay a fee, reapply, and take any required tests","Send a letter","Pay a fine by mail"], a:1,
+    why:"You must visit a license office, pay a restoration fee, reapply, and pass any tests that are required." },
+];
+
+</script>
+  <script>
+/* ===== NC Permit Practice — app logic ===== */
+"use strict";
+
+const PASS_NEEDED = 20;      // 20 of 25 to pass
+const EXAM_SIZE   = 25;
+const LETTERS     = ["A","B","C","D","E"];
+const STORE_KEY   = "ncpermit_v1";
+
+/* ---- storage (safe if blocked) ---- */
+function loadStore(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }catch(e){ return {}; } }
+function saveStore(s){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(s)); }catch(e){} }
+let store = loadStore();
+
+/* ---- helpers ---- */
+const $ = sel => document.querySelector(sel);
+const app = () => $("#app");
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function topicById(id){ return TOPICS.find(t=>t.id===id); }
+function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* Build an answerable question with shuffled options (keeps the right answer tracked) */
+function prepare(q){
+  const order = shuffle(q.options.map((t,i)=>({t,i})));
+  return {
+    base: q,
+    optionTexts: order.map(o=>o.t),
+    correct: order.findIndex(o=>o.i===q.a),
+  };
+}
+
+/* ---- routing ---- */
+function go(screen, arg){
+  window.scrollTo(0,0);
+  if(screen==="home")     return renderHome();
+  if(screen==="topics")   return renderTopicList();
+  if(screen==="learn")    return renderLearn(arg);
+  if(screen==="exam")     return renderExamStart();
+  if(screen==="examrun")  return renderExamRun();
+  if(screen==="examdone") return renderExamResults();
+  if(screen==="all")      return renderAll();
+  if(screen==="signs")    return renderSignChart();
+}
+
+/* ================= HOME ================= */
+function renderHome(){
+  const best = store.bestExam;
+  const bestLine = best
+    ? `<p class="muted center">Your best exam score so far: <b>${best.score}/${best.total}</b> ${best.passed?'<span class="ok-pill">Passed</span>':'<span class="no-pill">Keep going</span>'}</p>`
+    : `<p class="muted center">Start with a topic, then try a full practice exam.</p>`;
+  app().innerHTML = `
+    <div class="hero">
+      <h1>North Carolina<br>Learner Permit Practice</h1>
+      <p class="sub">Practice the questions. Learn the road signs. Get ready to pass.</p>
+    </div>
+    ${bestLine}
+    <div class="cards">
+      <button class="card big" onclick="go('topics')">
+        <span class="card-icon">\u{1F4D6}</span>
+        <span class="card-title">Learn by Topic</span>
+        <span class="card-desc">One question at a time. See the answer and a simple reason right away.</span>
+      </button>
+      <button class="card big" onclick="go('exam')">
+        <span class="card-icon">\u{1F4DD}</span>
+        <span class="card-title">Practice Exam</span>
+        <span class="card-desc">${EXAM_SIZE} questions, like the real test. Get ${PASS_NEEDED} right to pass.</span>
+      </button>
+      <button class="card big" onclick="go('all')">
+        <span class="card-icon">\u{1F4DA}</span>
+        <span class="card-title">Practice All Questions</span>
+        <span class="card-desc">Go through every question (${QUESTIONS.length}) at once. See the answer and reason after each one.</span>
+      </button>
+      <button class="card" onclick="go('signs')">
+        <span class="card-icon">\u{1F6A6}</span>
+        <span class="card-title">Road Sign Chart</span>
+        <span class="card-desc">See every sign and what it means.</span>
+      </button>
+    </div>
+    <p class="foot">Based on the current North Carolina Driver Handbook. Always check the official handbook too — rules can change.</p>
+  `;
+}
+
+/* ================= TOPIC LIST ================= */
+function renderTopicList(){
+  const done = store.topicsDone || {};
+  const items = TOPICS.map(t=>{
+    const n = QUESTIONS.filter(q=>q.topic===t.id).length;
+    const tick = done[t.id] ? '<span class="done-tick">✓</span>' : '';
+    return `<button class="topic" onclick="go('learn','${t.id}')">
+      <span class="topic-icon">${t.icon}</span>
+      <span class="topic-name">${t.name} ${tick}</span>
+      <span class="topic-count">${n} questions</span>
+    </button>`;
+  }).join("");
+  app().innerHTML = `
+    ${backBar("home","Home")}
+    <h2 class="screen-title">Choose a topic</h2>
+    <div class="topic-grid">${items}</div>
+  `;
+}
+
+/* ================= LEARNING MODE ================= */
+let learnState = null;
+function renderLearn(topicId){
+  const t = topicById(topicId);
+  const qs = shuffle(QUESTIONS.filter(q=>q.topic===topicId)).map(prepare);
+  learnState = { mode:"topic", topicId, t, qs, idx:0, answered:false };
+  drawLearn();
+}
+function renderAll(){
+  const qs = shuffle(QUESTIONS).map(prepare);
+  learnState = { mode:"all", topicId:null, t:null, qs, idx:0, answered:false };
+  drawLearn();
+}
+function drawLearn(){
+  const s = learnState;
+  const pq = s.qs[s.idx];
+  const q = pq.base;
+  const total = s.qs.length;
+  const isAll = s.mode === "all";
+  const backTarget = isAll ? "home" : "topics";
+  const backLabel  = isAll ? "Home" : "Topics";
+  const meta = isAll
+    ? `\u{1F4DA} All questions · Question ${s.idx+1} of ${total}`
+    : `${s.t.icon} ${s.t.name} · Question ${s.idx+1} of ${total}`;
+  app().innerHTML = `
+    ${backBar(backTarget,backLabel)}
+    <div class="progress"><div class="progress-bar" style="width:${(s.idx/total)*100}%"></div></div>
+    <p class="qmeta">${meta}</p>
+    ${q.sign ? `<div class="sign-box">${SIGNS[q.sign]}</div>` : ``}
+    <h2 class="qtext">${escapeHtml(q.q)}</h2>
+    <div class="options" id="opts">
+      ${pq.optionTexts.map((o,i)=>`<button class="opt" data-i="${i}" onclick="answerLearn(${i})">
+        <span class="opt-letter">${LETTERS[i]}</span><span>${escapeHtml(o)}</span></button>`).join("")}
+    </div>
+    <div id="feedback"></div>
+  `;
+}
+function answerLearn(i){
+  const s = learnState;
+  if(s.answered) return;
+  s.answered = true;
+  const pq = s.qs[s.idx];
+  const correct = pq.correct;
+  document.querySelectorAll("#opts .opt").forEach(btn=>{
+    const bi = +btn.dataset.i;
+    btn.classList.add("locked");
+    if(bi===correct) btn.classList.add("correct");
+    else if(bi===i) btn.classList.add("wrong");
+  });
+  const right = i===correct;
+  const last = s.idx === s.qs.length-1;
+  $("#feedback").innerHTML = `
+    <div class="fb ${right?'fb-ok':'fb-no'}">
+      <p class="fb-head">${right?'✓ Correct':'✗ Not quite'}</p>
+      <p>${right?'':'The right answer is <b>'+escapeHtml(pq.optionTexts[correct])+'</b>. '}${escapeHtml(pq.base.why)}</p>
+    </div>
+    <button class="btn-primary" onclick="nextLearn()">${last?'Finish':'Next question'}</button>
+  `;
+  $("#feedback").scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+function nextLearn(){
+  const s = learnState;
+  if(s.idx < s.qs.length-1){ s.idx++; s.answered=false; drawLearn(); }
+  else if(s.mode === "all"){
+    app().innerHTML = `
+      ${backBar("home","Home")}
+      <div class="done-screen">
+        <div class="done-emoji">\u{1F389}</div>
+        <h2>All done!</h2>
+        <p class="muted">You went through all ${s.qs.length} questions.</p>
+        <button class="btn-primary" onclick="go('all')">Start over</button>
+        <button class="btn-ghost" onclick="go('exam')">Try a practice exam</button>
+        <button class="btn-ghost" onclick="go('home')">Back to home</button>
+      </div>`;
+  } else {
+    store.topicsDone = store.topicsDone || {};
+    store.topicsDone[s.topicId] = true;
+    saveStore(store);
+    app().innerHTML = `
+      ${backBar("topics","Topics")}
+      <div class="done-screen">
+        <div class="done-emoji">\u{1F389}</div>
+        <h2>Topic finished!</h2>
+        <p class="muted">You went through all ${s.qs.length} questions on ${s.t.name}.</p>
+        <button class="btn-primary" onclick="go('learn','${s.topicId}')">Do it again</button>
+        <button class="btn-ghost" onclick="go('topics')">Pick another topic</button>
+        <button class="btn-ghost" onclick="go('exam')">Try a practice exam</button>
+      </div>`;
+  }
+}
+
+/* ================= EXAM MODE ================= */
+let examState = null;
+function renderExamStart(){
+  const best = store.bestExam;
+  app().innerHTML = `
+    ${backBar("home","Home")}
+    <div class="exam-intro">
+      <div class="done-emoji">\u{1F4DD}</div>
+      <h2>Practice Exam</h2>
+      <ul class="rules">
+        <li><b>${EXAM_SIZE}</b> questions, chosen at random.</li>
+        <li>Get <b>${PASS_NEEDED}</b> right to pass (the same as the real test).</li>
+        <li>No reasons are shown until the end, just like the real test.</li>
+        <li>You can move back and forward before you finish.</li>
+      </ul>
+      ${best?`<p class="muted center">Best so far: <b>${best.score}/${best.total}</b></p>`:``}
+      <button class="btn-primary" onclick="startExam()">Start exam</button>
+    </div>`;
+}
+function startExam(){
+  const pool = shuffle(QUESTIONS);
+  // ensure at least a few sign questions appear
+  const picked = pool.slice(0, EXAM_SIZE).map(prepare);
+  examState = { qs:picked, idx:0, answers:new Array(picked.length).fill(null) };
+  go("examrun");
+}
+function renderExamRun(){
+  const s = examState;
+  const pq = s.qs[s.idx];
+  const q = pq.base;
+  const total = s.qs.length;
+  const chosen = s.answers[s.idx];
+  const answeredCount = s.answers.filter(a=>a!==null).length;
+  app().innerHTML = `
+    ${backBar("exam","Quit exam")}
+    <div class="progress"><div class="progress-bar" style="width:${((s.idx+1)/total)*100}%"></div></div>
+    <p class="qmeta">Question ${s.idx+1} of ${total} · ${answeredCount} answered</p>
+    ${q.sign ? `<div class="sign-box">${SIGNS[q.sign]}</div>` : ``}
+    <h2 class="qtext">${escapeHtml(q.q)}</h2>
+    <div class="options" id="opts">
+      ${pq.optionTexts.map((o,i)=>`<button class="opt ${chosen===i?'chosen':''}" data-i="${i}" onclick="pickExam(${i})">
+        <span class="opt-letter">${LETTERS[i]}</span><span>${escapeHtml(o)}</span></button>`).join("")}
+    </div>
+    <div class="exam-nav">
+      <button class="btn-ghost" ${s.idx===0?'disabled':''} onclick="examMove(-1)">← Back</button>
+      ${s.idx===total-1
+        ? `<button class="btn-primary" onclick="finishExam()">Finish &amp; see score</button>`
+        : `<button class="btn-primary" onclick="examMove(1)">Next →</button>`}
+    </div>
+    <div class="jump">${s.qs.map((_,i)=>`<button class="dot ${i===s.idx?'cur':''} ${s.answers[i]!==null?'filled':''}" onclick="examJump(${i})">${i+1}</button>`).join("")}</div>
+  `;
+}
+function pickExam(i){ examState.answers[examState.idx]=i; document.querySelectorAll("#opts .opt").forEach(b=>b.classList.toggle("chosen", +b.dataset.i===i)); }
+function examMove(d){ const s=examState; const n=s.idx+d; if(n>=0&&n<s.qs.length){s.idx=n; renderExamRun();} }
+function examJump(i){ examState.idx=i; renderExamRun(); }
+function finishExam(){
+  const s = examState;
+  const unanswered = s.answers.filter(a=>a===null).length;
+  if(unanswered>0){
+    if(!confirm(`You have ${unanswered} question(s) with no answer. They will be marked wrong. Finish anyway?`)) return;
+  }
+  go("examdone");
+}
+function renderExamResults(){
+  const s = examState;
+  let score = 0;
+  s.qs.forEach((pq,i)=>{ if(s.answers[i]===pq.correct) score++; });
+  const passed = score>=PASS_NEEDED;
+  // save best
+  const prev = store.bestExam;
+  if(!prev || score>prev.score){ store.bestExam={score,total:s.qs.length,passed}; saveStore(store); }
+
+  const review = s.qs.map((pq,i)=>{
+    const chosen = s.answers[i];
+    const right = chosen===pq.correct;
+    return `<div class="rev ${right?'rev-ok':'rev-no'}">
+      <p class="rev-q">${i+1}. ${escapeHtml(pq.base.q)}</p>
+      ${pq.base.sign?`<div class="sign-box small">${SIGNS[pq.base.sign]}</div>`:``}
+      <p class="rev-line">${right?'✓':'✗'} Your answer: ${chosen===null?'<i>(blank)</i>':escapeHtml(pq.optionTexts[chosen])}</p>
+      ${right?'':`<p class="rev-line correct-line">✓ Correct answer: ${escapeHtml(pq.optionTexts[pq.correct])}</p>`}
+      <p class="rev-why">${escapeHtml(pq.base.why)}</p>
+    </div>`;
+  }).join("");
+
+  app().innerHTML = `
+    ${backBar("home","Home")}
+    <div class="result ${passed?'result-ok':'result-no'}">
+      <div class="done-emoji">${passed?'\u{1F389}':'\u{1F4AA}'}</div>
+      <h2>${score} / ${s.qs.length}</h2>
+      <p class="result-msg">${passed
+        ? 'You passed this practice exam! Keep practicing to stay sharp.'
+        : `You need ${PASS_NEEDED} to pass. You got ${score}. Review the answers below and try again — you are close!`}</p>
+      <button class="btn-primary" onclick="go('exam')">Try another exam</button>
+      <button class="btn-ghost" onclick="go('topics')">Study a topic</button>
+    </div>
+    <h3 class="rev-title">Review every question</h3>
+    ${review}
+    <button class="btn-ghost wide" onclick="go('exam')">Try another exam</button>
+  `;
+}
+
+/* ================= SIGN CHART ================= */
+function renderSignChart(){
+  const names = {
+    stop:"Stop", yield:"Yield", donotenter:"Do Not Enter", wrongway:"Wrong Way",
+    speedlimit:"Speed Limit", nopassing:"No Passing Zone", railroad:"Railroad Crossing",
+    school:"School Zone", workzone:"Road Work", curve:"Curve Ahead", oneway:"One Way"
+  };
+  const cells = Object.keys(SIGNS).map(k=>`<div class="sign-cell"><div class="sign-box small">${SIGNS[k]}</div><p>${names[k]||k}</p></div>`).join("");
+  app().innerHTML = `
+    ${backBar("home","Home")}
+    <h2 class="screen-title">Road Sign Chart</h2>
+    <p class="muted center">Learn each sign by its shape and color. On the test, some signs have no words.</p>
+    <div class="sign-grid">${cells}</div>
+    <div class="color-key">
+      <h3>Sign colors</h3>
+      <ul>
+        <li><b>Red</b> — stop or do not do something</li>
+        <li><b>Yellow</b> — general warning about the road ahead</li>
+        <li><b>Orange</b> — road work / construction</li>
+        <li><b>Green</b> — directions and distances</li>
+        <li><b>Blue</b> — services (gas, food, hospital)</li>
+        <li><b>Brown</b> — parks and places to visit</li>
+      </ul>
+    </div>
+    <button class="btn-primary wide" onclick="go('topics')">Practice sign questions</button>
+  `;
+}
+
+/* ---- shared UI bits ---- */
+function backBar(target, label){
+  return `<div class="topbar"><button class="back" onclick="go('${target}')">‹ ${label}</button></div>`;
+}
+
+/* ---- keyboard shortcuts ---- */
+document.addEventListener("keydown", e=>{
+  const n = parseInt(e.key,10);
+  if(n>=1 && n<=5){
+    const opts = document.querySelectorAll("#opts .opt");
+    if(opts[n-1]) opts[n-1].click();
+  }
+  if(e.key==="Enter"){ const p=$(".btn-primary"); if(p) p.click(); }
+});
+
+/* ---- start ---- */
+go("home");
+
+</script>
+</body>
+</html>
